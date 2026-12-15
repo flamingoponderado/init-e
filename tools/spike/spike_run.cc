@@ -22,6 +22,7 @@
 // step budget or a missing output file.
 //
 // Debug env (optional; unset = previous byte-identical behavior):
+//   SPIKE_STEP_CAP=<n>       total-instruction safety cap (default 20,000,000,000)
 //   SPIKE_COMMITLOG=<file>   per-instruction commit log (existing)
 //   SPIKE_DEBUG_CMD=<file>   headless debug script (see evm-asm/scripts/spike/README.md)
 //   SPIKE_WATCH=<hex>        true 8-byte write watch: print PC+old+new on any change
@@ -61,8 +62,24 @@ static const reg_t OUTPUT_ADDR   = 0xa0410000ULL;
 static const size_t DEFAULT_OUTPUT_LEN = 256;
 static const reg_t HANDLER_ADDR  = 0x60000000ULL;
 static const reg_t HALT_FLAG     = 0x60008000ULL;  // handler writes nonzero here on halt
-static const uint64_t STEP_CAP   = 20000000000ULL; // safety cap on total instructions
 static const size_t STEP_BATCH   = 2000000;
+
+// Safety cap on total instructions. Override with SPIKE_STEP_CAP for heavy
+// benchmark workloads (docs/BENCHMARK-STEP-COUNTS.md); unset keeps the
+// previous byte-identical default.
+static const uint64_t STEP_CAP_DEFAULT = 20000000000ULL;
+
+static uint64_t step_cap() {
+  const char* raw = getenv("SPIKE_STEP_CAP");
+  if (!raw || !*raw) return STEP_CAP_DEFAULT;
+  char* end = nullptr;
+  unsigned long long n = strtoull(raw, &end, 0);
+  if (!end || *end != '\0' || n == 0) {
+    fprintf(stderr, "spike_run: invalid SPIKE_STEP_CAP=%s\n", raw);
+    exit(2);
+  }
+  return n;
+}
 
 struct DumpRange {
   reg_t addr;
@@ -475,7 +492,7 @@ int main(int argc, char** argv) {
     fprintf(stderr,
             "usage: %s <guest.elf> <input> <output>\n"
             "env: SPIKE_COMMITLOG SPIKE_DEBUG_CMD SPIKE_WATCH SPIKE_WATCH_STOP "
-            "SPIKE_BREAK_PC SPIKE_OUTPUT_LEN SPIKE_RUN_DEBUG "
+            "SPIKE_BREAK_PC SPIKE_OUTPUT_LEN SPIKE_RUN_DEBUG SPIKE_STEP_CAP "
             "SPIKE_INIT_WRITES SPIKE_DUMP_RANGES SPIKE_DUMP_FILE\n",
             argv[0]);
     return 2;
@@ -559,7 +576,7 @@ int main(int argc, char** argv) {
     }
   }
 
-  uint64_t steps_left = STEP_CAP;
+  uint64_t steps_left = step_cap();
 
   // Headless debug script (SPIKE_DEBUG_CMD) — runs before free-run.
   if (const char* dcmd = getenv("SPIKE_DEBUG_CMD")) {
