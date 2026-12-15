@@ -33,12 +33,17 @@ case "$COMPILER" in
     exit 1
     ;;
 esac
-# cake's .S uses C-preprocessor macros (cdecl, makesym); run cpp first.
-"$CPP" -P -x assembler-with-cpp "$b.cake.S" > "$b.cake.s"
+# cake's .S uses C-preprocessor macros (cdecl, makesym); run cpp first. The
+# frame's header picks Mach-O underscore-prefixed names under __APPLE__, but
+# runtime/start.S defines the bare names, so force the non-Apple branch on
+# every platform (-U is a no-op where __APPLE__ is not predefined). The
+# preprocessed file uses a distinct stem ("pp") because macOS checkouts are
+# often case-insensitive, where ".S" and ".s" would be the same file.
+"$CPP" -U__APPLE__ -P -x assembler-with-cpp "$b.cake.S" > "$b.cake.pp.s"
 # Export the bitmap start used by our startup-page initialization. The other
 # bitmap/code-buffer endpoints are already exported by Flapjack's renderer.
-printf '\n.globl cake_bitmaps\n.globl cake_main\n' >> "$b.cake.s"
-"$AS" -march=rv64ima -mno-relax -o "$b.cake.o" "$b.cake.s"
+printf '\n.globl cake_bitmaps\n.globl cake_main\n' >> "$b.cake.pp.s"
+"$AS" -march=rv64ima -mno-relax -o "$b.cake.o" "$b.cake.pp.s"
 "$AS" -march=rv64ima_zicsr -mno-relax -o "$b.start.o" "$HERE/runtime/start.S"
 "$LD" -T "$HERE/runtime/guest.ld" -nostdlib --no-relax -e _start \
   -o "$out" "$b.start.o" "$b.cake.o"
