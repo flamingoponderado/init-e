@@ -18,7 +18,10 @@ build, oracle, Docker, and EEST instructions. Commands run at the repository roo
   `tools/make-sample-inputs.sh`) on every change instead of the full corpus;
   it currently shows 0 failures. The benchmark release
   `tests-zkevm-benchmark@v0.8.2` is on an older (v0.8.x) schema than v21.0.1
-  and is not supported.
+  and is not supported. The newer `tests-zkevm-benchmark@v21.0.5` suite (the
+  newest release whose expected outputs this guest reproduces) was run under
+  Spike for empirical step counts on heavy 30M–200M-gas workloads; see
+  [BENCHMARK-STEP-COUNTS.md](BENCHMARK-STEP-COUNTS.md).
 * **A real chain block.** (Recorded against the `tests-zkevm@v0.6.2` input
   schema; the block input has not been regenerated for v21.0.1.) The guest
   reproduced a real `glamsterdam-devnet-7`

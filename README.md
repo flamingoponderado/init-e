@@ -90,6 +90,11 @@ obtain a literal finite `K` in the challenge's target evaluator.
 This is an optional proof strategy. Submissions may use any approach that proves
 the required certificate.
 
+Empirical step counts for the heaviest public benchmark workloads (blocks whose
+`gasUsed` reaches 200M — the family the declared-gas condition covers) indicate
+the magnitude any finite score must reach; see
+[docs/BENCHMARK-STEP-COUNTS.md](docs/BENCHMARK-STEP-COUNTS.md).
+
 ## Building and testing
 
 Build the challenge and initial submission with `tools/build-lean.sh`; run the
